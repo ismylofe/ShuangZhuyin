@@ -1,0 +1,19 @@
+apply plugin: 'java'
+repositories { mavenLocal(); mavenCentral() }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+sourceSets {
+  main { java { srcDirs = ['/home/user/ZhuyinKeyboard/app/src/main/java', '/home/user/ZhuyinKeyboard/build/gen'] } }
+}
+dependencies {
+  compileOnly files('/home/user/ZhuyinKeyboard/tools/android.jar')
+  testCompileOnly files('/home/user/ZhuyinKeyboard/tools/android.jar')
+  testRuntimeOnly files('/home/user/ZhuyinKeyboard/tools/android.jar')
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation('org.robolectric:robolectric:4.14.1') { exclude group: 'androidx.test'; exclude group: 'androidx.test.espresso'; exclude group: 'androidx.annotation' }
+}
+test {
+  systemProperty 'robolectric.enabledSdks', '34'
+  systemProperty 'out.dir', "$projectDir/out"
+  testLogging { showStandardStreams = true; exceptionFormat = 'full' }
+  maxHeapSize = '3g'
+}

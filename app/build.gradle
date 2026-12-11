@@ -1,0 +1,69 @@
+// Standard Gradle / Android Studio build. build.sh builds the same APK without Gradle.
+plugins {
+    id 'com.android.application'
+}
+
+// AndroidManifest.xml stays the single source of truth for package / version / SDK
+// levels (build.sh needs them there); AGP wants them here instead, so read them out
+// and hand AGP a copy without them.
+def manifestText = file('src/main/AndroidManifest.xml').getText('UTF-8')
+def attr = { String name -> (manifestText =~ /android:${name}="([^"]+)"/)[0][1] }
+def gradleManifest = file("$buildDir/gradle-manifest/AndroidManifest.xml")
+gradleManifest.parentFile.mkdirs()
+gradleManifest.setText(manifestText
+        .replaceAll(/\s+package="[^"]*"/, '')
+        .replaceAll(/\s+android:versionCode="[^"]*"/, '')
+        .replaceAll(/\s+android:versionName="[^"]*"/, '')
+        .replaceAll(/\s*<uses-sdk[^>]*\/>/, ''), 'UTF-8')
+
+android {
+    namespace 'tw.zhuyin.keyboard'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'tw.zhuyin.keyboard'
+        minSdk attr('minSdkVersion') as int
+        targetSdk attr('targetSdkVersion') as int
+        versionCode attr('versionCode') as int
+        versionName attr('versionName')
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile gradleManifest
+        }
+    }
+
+    signingConfigs {
+        release {
+            // Optional: KS_PASS=... (and KEYSTORE / KS_ALIAS) sign the release APK.
+            // Without them the release APK is left unsigned.
+            storeFile rootProject.file(System.getenv('KEYSTORE') ?: 'keystore/zhuyin.jks')
+            storePassword System.getenv('KS_PASS') ?: ''
+            keyAlias System.getenv('KS_ALIAS') ?: 'zhuyin'
+            keyPassword System.getenv('KS_PASS') ?: ''
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv('KS_PASS')) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    androidResources {
+        noCompress 'txt'
+    }
+
+    lint {
+        abortOnError false
+    }
+}
