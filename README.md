@@ -17,6 +17,7 @@
 
 ## 版本紀錄
 
+- **v2.9**:修正部分手機語音輸入出現簡體字:語音結果若是簡體,自動轉成台灣繁體(設定為简体時則輸出简体)。
 - **v2.8(開源版)**:中文符號預設改為**半形**(, . ? ! : ;),符號頁新增「半形/全形」切換鍵,設定頁也可選;
   頂端快速標點跟著切換。改為 GitHub 開源、免費,移除 Google Play 付費/試用相關程式碼。
 - **v2.7**:🎤 改在鍵盤內直接辨識語音(邊說邊出字,說完自動送出),修正長句語音在 Facebook 等 App 打不進去;
@@ -100,6 +101,7 @@ app/src/main/java/tw/zhuyin/keyboard/
 └── SettingsActivity.java 啟動畫面:啟用步驟、測試欄、設定
 tools/build_dict.py       把 McBopomofo 原始資料轉成 assets/dict.txt、assoc.txt
 tools/build_ts.py         把 OpenCC 資料轉成 assets/ts.txt
+tools/build_st.py         把 OpenCC 資料轉成 assets/st.txt(語音結果簡→繁)
 ```
 
 **輸入流程**:按鍵 → `KeyboardView` → `ZhuyinIME.onKey` → `Composer.add`(切音節)→

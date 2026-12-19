@@ -93,6 +93,9 @@ public class EditorTest {
         Field ci = ChineseConverter.class.getDeclaredField("sInstance");
         ci.setAccessible(true);
         ci.set(null, ChineseConverter.forTest(new FileInputStream(assets + "/ts.txt")));
+        Field st = ChineseConverter.class.getDeclaredField("sToTrad");
+        st.setAccessible(true);
+        st.set(null, ChineseConverter.forTest(new FileInputStream(assets + "/st.txt")));
         Activity a = Robolectric.buildActivity(Activity.class).setup().get();
         if (prefLayout != null) Prefs.get(a).edit().putString(Prefs.LAYOUT, prefLayout).commit();
         if (prefScript != null) Prefs.get(a).edit().putString(Prefs.SCRIPT, prefScript).commit();
@@ -649,6 +652,35 @@ public class EditorTest {
         type("ㄏㄠˇ"); // keyboard works right after
         key(' ');
         assertEquals("你我現在在路上大概二十分鐘到好", edit.getText().toString());
+    }
+
+    @Test
+    public void simplifiedSpeechComesOutTraditional() throws Exception {
+        prefScript = "trad";
+        setup();
+        recognizerReady(true);
+        key(Key.MIC);
+        org.robolectric.shadows.ShadowSpeechRecognizer r = recognizer();
+        r.triggerOnReadyForSpeech(new android.os.Bundle());
+        r.triggerOnPartialResults(said("我们这里"));
+        idle();
+        assertEquals("我們這裡", edit.getText().toString());
+        r.triggerOnResults(said("我们这里头发很干净"));
+        idle();
+        assertEquals("我們這裡頭髮很乾淨", edit.getText().toString());
+    }
+
+    @Test
+    public void speechFollowsSimplifiedSetting() throws Exception {
+        prefScript = "simp";
+        setup();
+        recognizerReady(true);
+        key(Key.MIC);
+        org.robolectric.shadows.ShadowSpeechRecognizer r = recognizer();
+        r.triggerOnReadyForSpeech(new android.os.Bundle());
+        r.triggerOnResults(said("我們這裡"));
+        idle();
+        assertEquals("我们这里", edit.getText().toString());
     }
 
     @Test

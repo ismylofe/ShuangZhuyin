@@ -49,6 +49,20 @@ public class LogicTest {
         }
     }
 
+    static void speechToTraditional(String assets) throws Exception {
+        ChineseConverter st = ChineseConverter.forTest(new FileInputStream(assets + "/st.txt"));
+        check("st: sentence", st.toTraditionalIfSimplified("我们今天去哪里").equals("我們今天去哪裡"));
+        check("st: phrase 头发", st.toTraditionalIfSimplified("我的头发").equals("我的頭髮"));
+        check("st: 然后", st.toTraditionalIfSimplified("然后我们走吧").equals("然後我們走吧"));
+        check("st: 干净", st.toTraditionalIfSimplified("这里很干净").equals("這裡很乾淨"));
+        check("st: taiwan forms", st.toTraditionalIfSimplified("为什么").equals("為什麼"));
+        check("st: traditional text untouched", st.toTraditionalIfSimplified("皇后在這裡").equals("皇后在這裡"));
+        check("st: shared-only text untouched", st.toTraditionalIfSimplified("后天见").equals("後天見"));
+        check("st: english untouched", st.toTraditionalIfSimplified("OK 123").equals("OK 123"));
+        ChineseConverter ts = ChineseConverter.forTest(new FileInputStream(assets + "/ts.txt"));
+        check("ts still works", ts.toSimplified("我們這裡").equals("我们这里"));
+    }
+
     static String labels(KeyboardLayout l) {
         StringBuilder b = new StringBuilder();
         for (KeyboardLayout.Row r : l.rows) for (Key k : r.keys) if (k.label != null) b.append(k.label).append(' ');
@@ -67,6 +81,7 @@ public class LogicTest {
 
     public static void main(String[] a) throws Exception {
         halfWidthRules();
+        speechToTraditional(a[0]);
         d = Dictionary.forTest(new FileInputStream(a[0] + "/dict.txt"), new FileInputStream(a[0] + "/assoc.txt"));
         show("ㄆ", "品");
         show("ㄆㄧㄣˇ", "品");

@@ -1,0 +1,16 @@
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+tools/android.jar
+tools/android-36.jar
+
+# Signing keys and their passwords: never publish
+keystore/
+*.jks
+*.keystore
+
+# Built files (APKs go to GitHub Releases) and old Google Play material
+dist/
+store/

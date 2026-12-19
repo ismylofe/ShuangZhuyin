@@ -52,7 +52,7 @@ public class ZhuyinIME extends InputMethodService implements KeyboardView.Listen
     private boolean fullWidth;
     private int zhPage = 1;      // two-page layout: 1 initials, 2 finals/tones
     private boolean dualLayout = true, autoPage = true, simplified, scriptButton = true;
-    private ChineseConverter converter;
+    private ChineseConverter converter, toTrad;
 
     private int prefLang = LANG_ZH;
     private int lang = LANG_ZH;
@@ -283,6 +283,21 @@ public class ZhuyinIME extends InputMethodService implements KeyboardView.Listen
 
     private String conv(String s) {
         return simplified && converter != null ? converter.toSimplified(s) : s;
+    }
+
+    /**
+     * Speech comes back in Simplified on some phones even when asked for zh-TW: bring Chinese
+     * results to Taiwan Traditional first (text already Traditional is left alone).
+     */
+    private String voiceTrad(String s) {
+        if (s == null || lang != LANG_ZH) return s;
+        if (toTrad == null) toTrad = ChineseConverter.toTraditional(this);
+        return toTrad.toTraditionalIfSimplified(s);
+    }
+
+    /** Speech text in the script the user chose (繁 / 简). */
+    private String voiceConv(String s) {
+        return conv(voiceTrad(s));
     }
 
     /** Shows candidates in Simplified when chosen; merges ones that become identical. */
@@ -1185,6 +1200,7 @@ public class ZhuyinIME extends InputMethodService implements KeyboardView.Listen
         voicePkg = ei.packageName;
         voiceShown = null;
         DebugLog.log("voice listen field=" + voicePkg);
+        if (lang == LANG_ZH && toTrad == null) toTrad = ChineseConverter.toTraditional(this);
         voice.start(lang == LANG_EN ? "en-US" : "zh-TW");
     }
 
@@ -1227,7 +1243,7 @@ public class ZhuyinIME extends InputMethodService implements KeyboardView.Listen
         public void onVoicePartial(String text) {
             InputConnection ic = getCurrentInputConnection();
             if (ic == null) return;
-            String t = conv(text);
+            String t = voiceConv(text);
             ic.setComposingText(t, 1);
             voiceShown = t;
         }
@@ -1235,14 +1251,14 @@ public class ZhuyinIME extends InputMethodService implements KeyboardView.Listen
         @Override
         public void onVoiceFinal(String text) {
             InputConnection ic = getCurrentInputConnection();
-            String t = text == null ? "" : conv(text);
+            String t = text == null ? "" : voiceConv(text);
             DebugLog.log("voice final len=" + t.length());
             if (ic != null) {
                 if (!t.isEmpty()) ic.commitText(t, 1);
                 else ic.finishComposingText();
             }
             voiceShown = null;
-            if (!t.isEmpty() && lang == LANG_ZH) showAssoc(text);
+            if (!t.isEmpty() && lang == LANG_ZH) showAssoc(voiceTrad(text));
         }
 
         @Override
@@ -1363,7 +1379,7 @@ public class ZhuyinIME extends InputMethodService implements KeyboardView.Listen
         if (ei == null || !voiceTargetPkg.equals(ei.packageName)) return;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        String t = conv(voiceText);
+        String t = voiceConv(voiceText);
         if (voiceCommitted != null) {
             // We committed earlier; make sure the app really kept it before retrying,
             // so the text is never inserted twice.
@@ -1407,7 +1423,7 @@ public class ZhuyinIME extends InputMethodService implements KeyboardView.Listen
         try {
             android.content.ClipboardManager cm =
                     (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("voice", conv(text)));
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("voice", voiceConv(text)));
             Toast.makeText(this, "語音文字已複製,長按輸入框即可貼上", Toast.LENGTH_LONG).show();
         } catch (RuntimeException e) {
             DebugLog.log("voice clipboard failed");
